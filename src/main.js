@@ -1,13 +1,13 @@
 import './style.css';
-import {predict} from './model.js';
+import {predict,focusMap} from './model.js';
 const el=id=>document.getElementById(id);
 const [labels,guides]=await Promise.all(['/class_names.json','/recommendations.json'].map(p=>fetch(p).then(r=>r.json())));
 const cropName=s=>s.split('_')[0].replace('EggPlant','Eggplant');
 const crops=[...new Set(labels.map(cropName))].sort();
 for(const c of crops) el('crop').add(new Option(c,c));
-let photo,objectUrl;
+let photo,objectUrl,predictedIndex;
 el('file').onchange=()=>{
- const f=el('file').files[0];photo=null;el('controls').hidden=true;el('result').hidden=true;el('preview').replaceChildren();
+ const f=el('file').files[0];photo=null;predictedIndex=null;el('heatmap').hidden=true;el('focus').open=false;el('focus-status').textContent='';el('controls').hidden=true;el('result').hidden=true;el('preview').replaceChildren();
  if(objectUrl) URL.revokeObjectURL(objectUrl);
  if(!f)return;
  objectUrl=URL.createObjectURL(f);const im=new Image();im.alt='Uploaded leaf';im.onload=()=>{photo=im;el('controls').hidden=false;el('status').textContent=''};im.onerror=()=>el('status').textContent='Unable to open this image.';im.src=objectUrl;el('preview').append(im);
@@ -21,7 +21,7 @@ el('analyze').onclick=async()=>{
  try{
   const scores=await predict(photo),crop=el('crop').value;
   const ranked=labels.map((label,i)=>({label,score:scores[i]})).filter(x=>cropName(x.label)===crop).sort((a,b)=>b.score-a.score);
-  const best=ranked[0],condition=best.label.split('_').slice(1).join(' ').replaceAll('_',' ');
+  const best=ranked[0];predictedIndex=labels.indexOf(best.label);el('heatmap').hidden=true;el('focus-status').textContent='';const condition=best.label.split('_').slice(1).join(' ').replaceAll('_',' ');
   el('prediction').replaceChildren();card(el('prediction'),crop+' · '+condition,'Model score '+(best.score*100).toFixed(1)+'%');
   el('advice').replaceChildren();el('alternatives').replaceChildren();
   ranked.slice(1,4).forEach(x=>card(el('alternatives'),x.label.replaceAll('_',' '),(x.score*100).toFixed(1)+'%'));
@@ -32,10 +32,19 @@ el('analyze').onclick=async()=>{
    else card(el('advice'),'Reference guide','No matching guide found.');
    card(el('advice'),'Before treatment','Confirm the diagnosis and any treatment with a local agricultural expert and follow local product labels.');
   }else{
+   el('advice').append(document.createTextNode('AI guidance sends the predicted class, score and optional notes to OpenAI.'));
    const response=await fetch('/api/advice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({label:best.label,score:best.score,notes:el('notes').value.slice(0,500)})});
    const data=await response.json();card(el('advice'),'AI guidance',response.ok?data.advice:data.error||'AI guidance is unavailable.');
   }
   el('result').hidden=false;el('status').textContent='Analysis complete.';
  }catch(e){el('status').textContent='Could not analyze the image. Please try again. '+e.message}
+ finally{button.disabled=false}
+};
+
+el('generate-focus').onclick=async()=>{
+ if(!photo||predictedIndex==null)return;
+ const button=el('generate-focus');button.disabled=true;el('focus-status').textContent='Generating focus map…';
+ try{await focusMap(photo,predictedIndex,el('heatmap'));el('heatmap').hidden=false;el('focus-status').textContent='Focus map generated.'}
+ catch(e){el('focus-status').textContent='Could not generate focus map: '+e.message}
  finally{button.disabled=false}
 };
