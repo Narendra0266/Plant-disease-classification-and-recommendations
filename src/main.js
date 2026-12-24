@@ -1,6 +1,10 @@
 import './style.css';
+import {installTranslations} from './i18n.js';
 import {predict,focusMap} from './model.js';
 const el=id=>document.getElementById(id);
+const translateInterface=installTranslations();
+try{const saved=localStorage.getItem('plantcare-language');if(['en','hi','pa','es'].includes(saved))el('language').value=saved;}catch{}
+translateInterface(el('language').value);
 const [labels,guides]=await Promise.all(['/class_names.json','/recommendations.json'].map(p=>fetch(p).then(r=>r.json())));
 const cropName=s=>s.split('_')[0].replace('EggPlant','Eggplant');
 let photo,objectUrl,predictedIndex;
@@ -30,6 +34,8 @@ function rememberEnglish(){
 }
 async function applyLanguage(){
  const version=++translationVersion,language=el('language').value,status=el('language-status');
+ translateInterface(language);
+ try{localStorage.setItem('plantcare-language',language);}catch{}
  if(!englishCards.length)return;
  if(language==='en'){
   for(const c of englishCards){c.node.querySelector('strong').textContent=c.title;c.node.lastChild.textContent=c.body;}
@@ -43,10 +49,11 @@ async function applyLanguage(){
   if(!response.ok||!Array.isArray(data.texts)||data.texts.length!==texts.length)throw Error();
   if(version!==translationVersion)return;
   cards.forEach((c,i)=>{c.node.querySelector('strong').textContent=data.texts[2*i];c.node.lastChild.textContent=data.texts[2*i+1];});
-  status.textContent='Machine translation. Confirm treatment advice locally.';
+  status.textContent=({hi:'मशीन अनुवाद। उपचार की पुष्टि स्थानीय विशेषज्ञ से करें।',pa:'ਮਸ਼ੀਨੀ ਅਨੁਵਾਦ। ਇਲਾਜ ਦੀ ਪੁਸ਼ਟੀ ਸਥਾਨਕ ਮਾਹਰ ਤੋਂ ਕਰੋ।',es:'Traducción automática. Confirma el tratamiento con un experto local.'})[language];
  }catch{
   if(version!==translationVersion)return;
-  el('language').value='en';await applyLanguage();status.textContent='Translation unavailable. Showing English.';
+  for(const c of englishCards){c.node.querySelector('strong').textContent=c.title;c.node.lastChild.textContent=c.body;}
+  status.textContent='Result translation unavailable. Showing results in English. Try selecting the language again.';
  }
 }
 el('language').onchange=applyLanguage;
