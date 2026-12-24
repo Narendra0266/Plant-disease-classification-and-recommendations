@@ -34,14 +34,14 @@ el('analyze').onclick=async()=>{
   el('prediction').replaceChildren();card(el('prediction'),'Likely plant: '+crop,'Possible condition: '+condition+'. Model score: '+(best.score*100).toFixed(1)+'%. This is an estimate.');
   el('advice').replaceChildren();el('alternatives').replaceChildren();
   ranked.slice(1,4).forEach(x=>card(el('alternatives'),x.label.replaceAll('_',' '),(x.score*100).toFixed(1)+'%'));
-  let aiAvailable=false;
+  let aiAvailable=false,aiMessage='AI guidance is currently unavailable.';
   try {
    const response=await fetch('/api/advice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({label:best.label,score:best.score,notes:el('notes').value.slice(0,500)})});
    const data=await response.json();
-   if(response.ok&&data.advice){card(el('advice'),'AI guidance',data.advice);aiAvailable=true;}
+   if(response.ok&&data.advice){card(el('advice'),'AI guidance',data.advice);aiAvailable=true;} else if(data.error){aiMessage=data.error;}
   } catch {}
   if(!aiAvailable){
-   card(el('advice'),'Standard guidance','AI guidance is currently unavailable. Showing the reference guide.');
+   card(el('advice'),'Reference guidance',aiMessage+' Showing the saved guide below.');
    const options=guides.filter(g=>norm(g.Plant)===norm(crop));
    const guide=findGuide(options,condition);
    if(guide){if(!condition.toLowerCase().includes('healthy'))card(el('advice'),'Symptoms',guide.Symptoms);card(el('advice'),'Prevention',guide['Recommendations(for prevention)']);card(el('advice'),'Care and treatment',guide['Recommendation(For cure and take care)']);}
