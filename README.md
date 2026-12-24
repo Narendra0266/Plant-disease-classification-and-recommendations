@@ -2,7 +2,7 @@
 
 The Vite site runs the saved CNN in the browser using TensorFlow.js. Install with `npm ci` and start locally with `npm run dev`. Build with `npm run build`.
 
-Upload a leaf, select its crop, and choose Standard Advice or LLM Mode. The focus map uses Grad-CAM on the last convolution activation. The research dashboard displays saved notebook evaluation charts. These charts are not recalculated for uploads.
+Upload a leaf, select its crop, to get automatic AI guidance, with reference advice as a fallback. The focus map uses Grad-CAM on the last convolution activation. The research dashboard displays saved notebook evaluation charts. These charts are not recalculated for uploads.
 
 LLM Mode requires `OPENAI_API_KEY` in Vercel Environment Variables. Optionally set `OPENAI_MODEL`. Only the predicted label, score and optional notes are sent to OpenAI when requesting advice. Standard Advice requires no key.
 
