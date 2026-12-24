@@ -15,9 +15,18 @@ export function installTranslations(){
  const selectors=['.tag','.hero small','.hero h1','.hero p','main > section.panel:nth-of-type(2) > h2','main > section.panel:nth-of-type(2) > p:first-of-type','#controls h2','#controls p','#context label','#notes','#analyze','#result h2','#result h3','#focus summary','#focus > p:first-of-type','#generate-focus','details:not(#focus) > summary','main > section.panel:last-of-type > h2','main > section.panel:last-of-type > p:first-of-type','main > section.panel:last-of-type details:first-of-type summary',...Array.from({length:5},(_,i)=>'main > section.panel:last-of-type ol li:nth-child('+(i+1)+')'),'main > section.panel:last-of-type details:first-of-type p','main > section.panel:last-of-type details:nth-of-type(2) summary','main > section.panel:last-of-type details:nth-of-type(2) p','main > section.panel:last-of-type details:nth-of-type(3) summary','main > section.panel:last-of-type details:nth-of-type(3) p','main > section.panel:last-of-type > p:last-child','footer','#language-label'];
  const entries=selectors.map(s=>document.querySelector(s));
  const originals=entries.map(n=>n?(n.tagName==='TEXTAREA'?n.placeholder:n.textContent):'');
- const extra={};
+ const extraSelectors=['#file-label','#language-status','details:not(#focus) > summary'];
+ const extraMessages={
+  hi:['फोटो चुनें','अनुवाद उपलब्ध नहीं है। फिर कोशिश करें।','अन्य संभावित वर्ग'],
+  pa:['ਫੋਟੋ ਚੁਣੋ','ਅਨੁਵਾਦ ਉਪਲਬਧ ਨਹੀਂ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।','ਹੋਰ ਸੰਭਾਵਿਤ ਵਰਗ'],
+  es:['Elegir foto','Traducción no disponible. Inténtalo de nuevo.','Otras clases posibles']
+ };
+ const extra=extraSelectors.map(s=>document.querySelector(s));
+ const extraOriginal=extra.map(n=>n?.textContent||'');
  return lang=>{
   document.documentElement.lang=lang;
+  [0].forEach(()=>{});
+  [extra[0],extra[2]].forEach(n=>{if(n)n.textContent=messages[lang]&&extraMessages[lang]?(n===extra[0]?extraMessages[lang][0]:extraMessages[lang][2]):(n===extra[0]?extraOriginal[0]:extraOriginal[2]);});
   entries.forEach((n,i)=>{if(!n)return;const value=messages[lang]?.[i]||originals[i];if(n.tagName==='TEXTAREA')n.placeholder=value;else n.textContent=value;});
  };
 }
