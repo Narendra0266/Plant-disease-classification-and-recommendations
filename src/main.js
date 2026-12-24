@@ -3,8 +3,13 @@ import {installTranslations} from './i18n.js';
 import {predict,focusMap} from './model.js';
 const el=id=>document.getElementById(id);
 const translateInterface=installTranslations();
-try{const saved=localStorage.getItem('plantcare-language');if(['en','hi','pa','es'].includes(saved))el('language').value=saved;}catch{}
-translateInterface(el('language').value);
+function savedLanguage(){
+ try{const saved=localStorage.getItem('plantcare-language');if(['en','hi','pa','es'].includes(saved))return saved;}catch{}
+ return 'en';
+}
+let currentLanguage=savedLanguage();
+el('language').value=currentLanguage;
+translateInterface(currentLanguage);
 const [labels,guides]=await Promise.all(['/class_names.json','/recommendations.json'].map(p=>fetch(p).then(r=>r.json())));
 const cropName=s=>s.split('_')[0].replace('EggPlant','Eggplant');
 let photo,objectUrl,predictedIndex;
@@ -41,6 +46,7 @@ function rememberEnglish(){
 }
 async function applyLanguage(){
  const version=++translationVersion,language=el('language').value,status=el('language-status');
+ currentLanguage=language;
  translateInterface(language);
  try{localStorage.setItem('plantcare-language',language);}catch{}
  if(!englishCards.length)return;
@@ -64,6 +70,10 @@ async function applyLanguage(){
  }
 }
 el('language').onchange=applyLanguage;
+// Browsers may restore form controls after the initial script runs.
+function syncLanguageControl(){el('language').value=currentLanguage;}
+window.addEventListener('pageshow',()=>{syncLanguageControl();setTimeout(syncLanguageControl,0);});
+if(document.readyState==='complete')setTimeout(syncLanguageControl,0);
 el('analyze').onclick=async()=>{
  if(!photo)return;const button=el('analyze');button.disabled=true;el('status').textContent=message('analyzing');el('result').hidden=true;
  try{
