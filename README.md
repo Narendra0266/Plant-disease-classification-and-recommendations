@@ -1,9 +1,15 @@
-# PlantCareNet on Vercel
+# PlantCareNet
 
-The Vite site runs the saved CNN in the browser using TensorFlow.js. Install with `npm ci` and start locally with `npm run dev`. Build with `npm run build`.
+Install with `npm ci`, run locally with `npm run dev`, and build with `npm run build`.
 
-Upload a leaf, let the model identify the crop automatically, to get automatic AI guidance, with reference advice as a fallback. The focus map uses Grad-CAM on the last convolution activation. The research dashboard displays saved notebook evaluation charts. These charts are not recalculated for uploads.
+The saved CNN classifies photos in the browser. Its 35 classes use 75 × 75 input images. Scores are uncalibrated and cannot confirm a disease. Results provide simple, locally stored guidance in English, Hindi, Punjabi and Spanish. The translations and guidance should be reviewed by native speakers and agricultural experts before field use.
 
-LLM Mode requires `NVIDIA_API_KEY` in Vercel Environment Variables. Optionally set `NVIDIA_MODEL`. Only the predicted label, score and optional notes are sent to NVIDIA when requesting advice. Standard Advice requires no key.
+## Offline and privacy
 
-The model weights were exported from the project's Keras model. A local comparison with TensorFlow 2.16.2 on four synthetic inputs produced the same top classes with maximum absolute score differences up to 0.00000114. This checks numerical agreement for those inputs and does not establish field accuracy. Image resizing in the browser may differ from OpenCV preprocessing.
+While online, select **Save for offline use**. This saves the app, model and reference data in browser storage. Keep browser storage available. Offline use requires a browser with service workers and HTTPS (or localhost). AI guidance needs internet and is optional. The prediction and optional notes are shared with NVIDIA only when the user opts in. Configure `NVIDIA_API_KEY` on the server for this feature. Voice playback depends on installed browser voices.
+
+## Evaluation and limitations
+
+The saved research charts describe the notebook evaluation. They do not measure performance on an uploaded photo. Increasing image resolution or adding crops requires retraining and exporting a compatible model. Real-world accuracy requires independent farm photographs with expert-confirmed labels and field evaluation. A photo cannot replace laboratory confirmation. Consult a local agricultural expert before treatment and follow product labels.
+
+The original model export was compared with TensorFlow 2.16.2 on four synthetic inputs, with matching top classes and maximum absolute score differences up to 0.00000114. This numerical comparison does not establish field accuracy. Browser resizing may differ from OpenCV preprocessing.

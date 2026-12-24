@@ -2,3 +2,4 @@
 .chart,#heatmap{display:block;max-width:100%;height:auto;border-radius:12px;margin:12px 0}#heatmap[hidden]{display:none}summary{cursor:pointer;font-weight:700;color:#24583a;padding:8px 0}li{line-height:1.55}
 #file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}.file-label{display:inline-block;border:1px solid #c8d7c6;border-radius:10px;padding:12px 16px;background:#f8faf6;cursor:pointer;font-weight:700}#file:focus-visible + #preview{outline:2px solid #24583a}
 .language-picker{max-width:280px;margin:0 0 18px}.language-picker label{font-size:.9rem;font-weight:700}
+.consent{display:flex;align-items:center;gap:10px;margin-top:12px}.consent input{width:20px;height:20px;accent-color:#24583a}button:focus-visible,select:focus-visible,.file-label:focus-visible{outline:3px solid #43815b;outline-offset:3px}
