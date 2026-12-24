@@ -10,7 +10,12 @@ function savedLanguage(){
 let currentLanguage=savedLanguage();
 el('language').value=currentLanguage;
 translateInterface(currentLanguage);
-const [labels,guides]=await Promise.all(['/class_names.json','/recommendations.json'].map(p=>fetch(p).then(r=>r.json())));
+// Keep the language control usable even while reference data is loading.
+let referenceData;
+function loadReferenceData(){
+ if(!referenceData) referenceData=Promise.all(['/class_names.json','/recommendations.json'].map(p=>fetch(p).then(r=>{if(!r.ok)throw Error('Reference data unavailable');return r.json()}))).catch(e=>{referenceData=null;throw e});
+ return referenceData;
+}
 const cropName=s=>s.split('_')[0].replace('EggPlant','Eggplant');
 let photo,objectUrl,predictedIndex;
 el('file').onchange=()=>{
@@ -20,7 +25,7 @@ el('file').onchange=()=>{
  objectUrl=URL.createObjectURL(f);const im=new Image();im.alt='Uploaded leaf';im.onload=()=>{photo=im;el('controls').hidden=false;el('status').textContent=''};im.onerror=()=>el('status').textContent=message('invalid');im.src=objectUrl;el('preview').append(im);
 };
 const ui={
- en:{analyzing:'Analyzing the leaf. The first download may take a moment…',complete:'Analysis complete.',focus:'Generate focus map',generating:'Generating focus map…',generated:'Focus map generated.',error:'Could not analyze the image. Please try again.',invalid:message('invalid'),translating:'Translating…',failed:'Result translation unavailable. Showing results in English. Try selecting the language again.'},
+ en:{analyzing:'Analyzing the leaf. The first download may take a moment…',complete:'Analysis complete.',focus:'Generate focus map',generating:'Generating focus map…',generated:'Focus map generated.',error:'Could not analyze the image. Please try again.',invalid:'Could not open the image.',translating:'Translating…',failed:'Result translation unavailable. Showing results in English. Try selecting the language again.'},
  hi:{analyzing:'पत्ती की जाँच हो रही है। पहली बार थोड़ा समय लग सकता है…',complete:'जाँच पूरी हुई।',focus:'ध्यान का नक्शा बनाएं',generating:'नक्शा बन रहा है…',generated:'नक्शा तैयार है।',error:'तस्वीर की जाँच नहीं हो सकी। फिर कोशिश करें।',invalid:'तस्वीर नहीं खुल सकी।',translating:'अनुवाद हो रहा है…',failed:'अनुवाद उपलब्ध नहीं है। परिणाम अंग्रेज़ी में हैं। फिर कोशिश करें।'},
  pa:{analyzing:'ਪੱਤੇ ਦੀ ਜਾਂਚ ਹੋ ਰਹੀ ਹੈ…',complete:'ਜਾਂਚ ਪੂਰੀ ਹੋਈ।',focus:'ਧਿਆਨ ਦਾ ਨਕਸ਼ਾ ਬਣਾਓ',generating:'ਨਕਸ਼ਾ ਬਣ ਰਿਹਾ ਹੈ…',generated:'ਨਕਸ਼ਾ ਤਿਆਰ ਹੈ।',error:'ਤਸਵੀਰ ਦੀ ਜਾਂਚ ਨਹੀਂ ਹੋ ਸਕੀ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।',invalid:'ਤਸਵੀਰ ਨਹੀਂ ਖੁੱਲ੍ਹੀ।',translating:'ਅਨੁਵਾਦ ਹੋ ਰਿਹਾ ਹੈ…',failed:'ਅਨੁਵਾਦ ਉਪਲਬਧ ਨਹੀਂ। ਨਤੀਜੇ ਅੰਗਰੇਜ਼ੀ ਵਿੱਚ ਹਨ।'},
  es:{analyzing:'Analizando la hoja…',complete:'Análisis completo.',focus:'Generar mapa',generating:'Generando mapa…',generated:'Mapa generado.',error:'No se pudo analizar la imagen. Inténtalo de nuevo.',invalid:'No se pudo abrir la imagen.',translating:'Traduciendo…',failed:'Traducción no disponible. Los resultados están en inglés.'}
@@ -77,6 +82,7 @@ if(document.readyState==='complete')setTimeout(syncLanguageControl,0);
 el('analyze').onclick=async()=>{
  if(!photo)return;const button=el('analyze');button.disabled=true;el('status').textContent=message('analyzing');el('result').hidden=true;
  try{
+  const [labels,guides]=await loadReferenceData();
   const scores=await predict(photo);
   const ranked=labels.map((label,i)=>({label,score:scores[i]})).sort((a,b)=>b.score-a.score);
   const crop=cropName(ranked[0].label);
