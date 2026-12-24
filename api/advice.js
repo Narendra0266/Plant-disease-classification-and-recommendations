@@ -1,22 +1,23 @@
 import { readFileSync } from 'node:fs';
+const labels=JSON.parse(readFileSync(new URL('../public/class_names.json',import.meta.url),'utf8'));
 export default async function handler(req,res){
+ res.setHeader('Cache-Control','no-store');
  if(req.method!=='POST')return res.status(405).json({error:'Use POST.'});
- if(!process.env.OPENAI_API_KEY)return res.status(503).json({error:'LLM Mode needs an OpenAI API key configured in Vercel Environment Variables. Standard Advice is available now.'});
+ if(!process.env.NVIDIA_API_KEY)return res.status(503).json({error:'AI guidance is not configured.'});
  let body=req.body;if(typeof body==='string'){try{body=JSON.parse(body)}catch{return res.status(400).json({error:'Invalid request.'})}}
- const labels=JSON.parse(readFileSync(new URL('../public/class_names.json',import.meta.url),'utf8'));
- if(!body||!labels.includes(body.label)||typeof body.score!=='number'||body.score<0||body.score>1||!Number.isFinite(body.score))return res.status(400).json({error:'Invalid prediction.'});
+ if(!body||!labels.includes(body.label)||typeof body.score!=='number'||!Number.isFinite(body.score)||body.score<0||body.score>1)return res.status(400).json({error:'Invalid prediction.'});
  try{
-  const r=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:'Bearer '+process.env.OPENAI_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({model:process.env.OPENAI_MODEL||'gpt-4.1-mini',instructions:'Write in very simple everyday English for a farmer with limited reading experience. Use short sentences, common words and numbered steps. Explain any necessary technical words. Use these headings on separate lines: What we found, What to look for, What to do today, How to protect the crop, When to get help. Include practical safe steps and explain that the image result may be wrong. For healthy classes focus on routine care. Avoid chemical doses, invented thresholds and promises of cure. Recommend local expert confirmation.',input:JSON.stringify({label:body.label,score:body.score,notes:typeof body.notes==='string'?body.notes.slice(0,500):''}),max_output_tokens:500})});
-  if(!r.ok){
-   const failure=await r.json().catch(()=>({}));
-   const code=failure.error?.code;
-   const message=r.status===401?'AI access could not be verified. The site owner should check the API key.':
-    code==='insufficient_quota'?'AI usage limit reached. The site owner should check API billing.':
-    r.status===429?'AI is busy or its usage limit was reached. Try again later.':
-    'AI guidance is temporarily unavailable. Try again later.';
-   return res.status(502).json({error:message});
-  }
-  const data=await r.json();const advice=(data.output||[]).filter(x=>x.type==='message').flatMap(x=>x.content||[]).filter(x=>x.type==='output_text').map(x=>x.text).join('\n');
-  if(!advice)throw Error('empty');return res.status(200).json({advice});
+  const response=await fetch('https://integrate.api.nvidia.com/v1/chat/completions',{
+   method:'POST',headers:{Authorization:'Bearer '+process.env.NVIDIA_API_KEY,'Content-Type':'application/json'},
+   signal:AbortSignal.timeout(45000),
+   body:JSON.stringify({model:process.env.NVIDIA_MODEL||'nvidia/nemotron-3.5-lightning-30b-a3b',stream:false,max_tokens:2048,temperature:0.3,
+    chat_template_kwargs:{enable_thinking:false},
+    messages:[{role:'system',content:'Give cautious plant care guidance in very simple everyday English for farmers. Use short sentences and numbered steps. Headings on separate lines: What we found, What to look for, What to do today, How to protect the crop, When to get help. This is an unconfirmed image classification and may be wrong. For healthy plants focus on routine care. Avoid chemical doses, invented thresholds and promises of cure. Recommend local expert confirmation.'},
+    {role:'user',content:JSON.stringify({label:body.label,score:body.score,notes:typeof body.notes==='string'?body.notes.slice(0,500):''})}]})
+  });
+  if(!response.ok)return res.status(502).json({error:response.status===401||response.status===403?'AI access could not be verified. The site owner should check NVIDIA API access.':response.status===429?'AI usage limit reached or service busy. Try again later.':'AI guidance is temporarily unavailable.'});
+  const data=await response.json();const advice=data.choices?.[0]?.message?.content;
+  if(typeof advice!=='string'||!advice.trim())return res.status(502).json({error:'AI guidance was empty. Try again later.'});
+  return res.status(200).json({advice:advice.trim()});
  }catch{return res.status(502).json({error:'AI guidance is temporarily unavailable.'})}
 }
