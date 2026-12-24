@@ -5,7 +5,7 @@ const [labels,guides]=await Promise.all(['/class_names.json','/recommendations.j
 const cropName=s=>s.split('_')[0].replace('EggPlant','Eggplant');
 let photo,objectUrl,predictedIndex;
 el('file').onchange=()=>{
- const f=el('file').files[0];photo=null;predictedIndex=null;el('heatmap').hidden=true;el('focus').open=false;el('focus-status').textContent='';el('controls').hidden=true;el('result').hidden=true;el('preview').replaceChildren();
+ const f=el('file').files[0];englishCards=[];translationVersion++;el('language-status').textContent='';photo=null;predictedIndex=null;el('heatmap').hidden=true;el('focus').open=false;el('focus-status').textContent='';el('controls').hidden=true;el('result').hidden=true;el('preview').replaceChildren();
  if(objectUrl) URL.revokeObjectURL(objectUrl);
  if(!f)return;
  objectUrl=URL.createObjectURL(f);const im=new Image();im.alt='Uploaded leaf';im.onload=()=>{photo=im;el('controls').hidden=false;el('status').textContent=''};im.onerror=()=>el('status').textContent='Unable to open this image.';im.src=objectUrl;el('preview').append(im);
@@ -24,6 +24,32 @@ function findGuide(options,condition){
  return options.find(g=>guideKey(g.Disease)===guideKey(alias))||null;
 }
 function card(parent,title,text){const d=document.createElement('div');d.className='card';const h=document.createElement('strong');h.textContent=title;d.append(h,document.createElement('br'),document.createTextNode(text||'No reference text available.'));parent.append(d)}
+let englishCards=[],translationVersion=0;
+function rememberEnglish(){
+ englishCards=[...el('prediction').children,...el('advice').children].map(node=>({node,title:node.querySelector('strong').textContent,body:node.lastChild.textContent}));
+}
+async function applyLanguage(){
+ const version=++translationVersion,language=el('language').value,status=el('language-status');
+ if(!englishCards.length)return;
+ if(language==='en'){
+  for(const c of englishCards){c.node.querySelector('strong').textContent=c.title;c.node.lastChild.textContent=c.body;}
+  status.textContent='';return;
+ }
+ status.textContent='Translating…';
+ const cards=englishCards.slice(),texts=cards.flatMap(c=>[c.title,c.body]);
+ try{
+  const response=await fetch('/api/translate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({language,texts})});
+  const data=await response.json();
+  if(!response.ok||!Array.isArray(data.texts)||data.texts.length!==texts.length)throw Error();
+  if(version!==translationVersion)return;
+  cards.forEach((c,i)=>{c.node.querySelector('strong').textContent=data.texts[2*i];c.node.lastChild.textContent=data.texts[2*i+1];});
+  status.textContent='Machine translation. Confirm treatment advice locally.';
+ }catch{
+  if(version!==translationVersion)return;
+  el('language').value='en';await applyLanguage();status.textContent='Translation unavailable. Showing English.';
+ }
+}
+el('language').onchange=applyLanguage;
 el('analyze').onclick=async()=>{
  if(!photo)return;const button=el('analyze');button.disabled=true;el('status').textContent='Analyzing the leaf. The first download may take a moment…';el('result').hidden=true;
  try{
@@ -48,7 +74,7 @@ el('analyze').onclick=async()=>{
    else card(el('advice'),'Reference guide','No matching guide found.');
    card(el('advice'),'Before treatment','Confirm the diagnosis and any treatment with a local agricultural expert and follow local product labels.');
   }
-  el('result').hidden=false;el('status').textContent='Analysis complete.';
+  rememberEnglish();el('result').hidden=false;el('status').textContent='Analysis complete.';await applyLanguage();
  }catch(e){el('status').textContent='Could not analyze the image. Please try again. '+e.message}
  finally{button.disabled=false}
 };
